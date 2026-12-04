@@ -1,4 +1,4 @@
-// 임용 면접 시뮬레이션: 오른쪽(면접 대기실) -> 가운데(구상실 10분) -> 왼쪽(면접실 오른쪽 벽 타이머 + 목례 채점)
+// 임용 면접 시뮬레이션: 오른쪽(면접 대기실) -> 가운데(구상실 10분) -> 왼쪽(면접실 오른쪽 벽 타이머 + 지정 위치 목례 채점)
 import { kit } from './kit.js';
 
 export default {
@@ -9,8 +9,9 @@ export default {
     day: { top: '#b8d4e8', fog: '#dce6ee', ground: '#cfd4d8' },
     night: { top: '#131b2b', fog: '#1c2536', ground: '#1e2229' },
   },
-  spawn: { x: 16.5, z: 9.5, yaw: 0 },
-  bounds: { minX: -23, maxX: 23, minZ: -17, maxZ: 15 },
+  spawn: { x: 16.5, z: 9.0, yaw: 0 },
+  // 복도 외벽 안쪽으로 이동 범위 엄격 제한 (벽 통과 및 겹침 방지)
+  bounds: { minX: -22.2, maxX: 22.2, minZ: -14.8, maxZ: 13.6 },
   avatar: {
     skin: '#eac096',
     sash: null,
@@ -35,7 +36,6 @@ export default {
     { name: '평가 면접관', x: -18.7, z: -12.2, yaw: 0, pose: 'sit', look: { robe: '#2d3748', hair: '#221e1d' } },
     { name: '수석 면접관', x: -16.5, z: -12.2, yaw: 0, pose: 'sit', look: { robe: '#1a202c', hair: '#3a3a3c' } },
     { name: '교육청 장학관', x: -14.3, z: -12.2, yaw: 0, pose: 'sit', look: { robe: '#1c2434', hair: '#4a4a4d' } },
-    // 면접관 기준 오른쪽 벽(x = -10.2) 바로 앞에 앉아 있는 보조감독관
     { id: 'sub_proctor', name: '면접실 보조감독관', x: -11.3, z: -7.5, yaw: -Math.PI / 2, pose: 'sit', look: { robe: '#2b3240', hair: '#221e1d' } },
   ],
 
@@ -49,33 +49,40 @@ export default {
     const prepFloor = k.box(19.6, 0.03, 18, WOOD_FLOOR, 0, 0, -6, { shadow: false });
     const intvFloor = k.box(12.6, 0.03, 18, WOOD_FLOOR, -16.5, 0, -6, { shadow: false });
 
+    // 북쪽 뒤벽 & 좌우 외벽
     k.box(46.6, 3.8, 0.4, WALL, 0, 0, -15.5);
-    k.box(46.6, 3.8, 0.4, WALL, 0, 0, 14.5);
     k.box(0.4, 3.8, 30.4, WALL, -23, 0, -0.5);
     k.box(0.4, 3.8, 30.4, WALL, 23, 0, -0.5);
 
+    // 복도 남쪽 외벽 (3인칭 카메라 시야를 가리지 않도록 1.15m 높이의 복도 난간 벽 + 목재 손잡이로 구성)
+    k.box(46.6, 1.15, 0.4, WALL, 0, 0, 14.3);
+    k.box(46.6, 0.08, 0.46, MOLDING, 0, 1.15, 14.3);
+
+    // 교실 사이 칸막이 벽
     k.box(0.35, 3.8, 18.4, WALL, -10, 0, -6);
     k.box(0.35, 3.8, 18.4, WALL, 10, 0, -6);
 
+    // 복도 쪽 교실 전면 벽
     const frontWalls = [
       [-23, -17.8], [-15.2, -1.3], [1.3, 15.2], [17.8, 23],
     ];
     for (const [x0, x1] of frontWalls) {
       k.box(x1 - x0, 3.8, 0.35, WALL, (x0 + x1) / 2, 0, 3);
-      colliders.push({ box: [x0, 2.75, x1, 3.25] });
+      colliders.push({ box: [x0 - 0.25, 2.65, x1 + 0.25, 3.35] });
     }
     for (const [cx, label] of [[-16.5, '면접실'], [0, '구상실 (10분)'], [16.5, '면접 대기실']]) {
       k.box(2.6, 1.1, 0.35, WALL, cx, 2.7, 3);
       k.sign(label, { w: 2.3, h: 0.55, bg: '#1e3a5f', fg: '#ffffff', font: 'bold 130px sans-serif', x: cx, y: 3.1, z: 3.22 });
     }
 
+    // 모든 외벽 및 칸막이 벽 충돌체 여유 있게 등록 (캐릭터가 벽에 겹치거나 통과하지 않음)
     colliders.push(
-      { box: [-23.5, -16, 23.5, -15.2] },
-      { box: [-23.5, 14.2, 23.5, 15] },
-      { box: [-23.5, -16, -22.7, 15] },
-      { box: [22.7, -16, 23.5, 15] },
-      { box: [-10.25, -15.5, -9.75, 3.2] },
-      { box: [9.75, -15.5, 10.25, 3.2] },
+      { box: [-24, -16.5, 24, -15.0] },
+      { box: [-24, 13.9, 24, 15.5] },
+      { box: [-24, -16.5, -22.5, 15.5] },
+      { box: [22.5, -16.5, 24, 15.5] },
+      { box: [-10.45, -15.5, -9.55, 3.35] },
+      { box: [9.55, -15.5, 10.45, 3.35] },
     );
 
     function addDeskSet(x, z, ry = 0) {
@@ -180,21 +187,23 @@ export default {
     }
     colliders.push({ box: [-19.8, -11.85, -13.2, -10.95] });
 
+    // 지원자(나) 단독 의자 1개 + 오른쪽 옆 바닥 흰색 목례 지정 위치 표식
     const candX = -16.5, candZ = -7.2;
     k.box(0.48, 0.05, 0.46, '#9ab865', candX, 0.44, candZ);
     k.box(0.48, 0.38, 0.05, '#9ab865', candX, 0.48, candZ + 0.22);
     for (const lx of [-0.2, 0.2]) for (const lz of [-0.18, 0.2]) {
       k.box(0.04, 0.44, 0.04, '#b8bec4', candX + lx, 0, candZ + lz);
     }
+    // 의자 옆 바닥 흰색 동그란 목례 표식 (x = -15.3, z = -7.2)
+    k.cyl(0.42, 0.02, '#ffffff', -15.3, 0.02, -7.2, { shadow: false });
 
-    // 보조감독관 책상 (면접관 기준 오른쪽 벽 x = -10.2 바로 앞 x = -12.0, z = -7.5)
+    // 보조감독관 책상 & 오른쪽 벽 대형 타이머
     k.box(0.8, 0.05, 1.4, '#cfd4da', -12.0, 0.72, -7.5);
     for (const lx of [-0.32, 0.32]) for (const lz of [-0.6, 0.6]) {
       k.box(0.04, 0.72, 0.04, '#9aa1a9', -12.0 + lx, 0, -7.5 + lz);
     }
     colliders.push({ box: [-12.45, -8.25, -10.9, -6.75] });
 
-    // 면접관 기준 오른쪽 벽(x = -10.22), 보조감독관 뒤쪽에 걸린 대형 벽걸이 타이머 보드
     k.box(0.12, 1.75, 5.5, '#1e242b', -10.24, 1.55, -7.5);
     const intvTimerCanvas = document.createElement('canvas');
     intvTimerCanvas.width = 1024;
@@ -234,17 +243,14 @@ export default {
 
       itg.fillStyle = s <= 60 ? '#f87171' : '#34d399';
       itg.font = 'bold 180px monospace';
-      itg.fillText(mm + ':' + ss, 512, 275);
-      intvTimerTex.needsUpdate = true;
-    }
-    drawIntvTimer(600, false);
-
-    for (const wz of [-10, -4]) addWindow(-22.75, wz, Math.PI / 2);
-    k.box(1.2, 1.3, 3.6, '#d9b98e', -11.0, 0, -13.0);
-
-    const roomLights = [];
-    for (const lx of [-16.5, 0, 16.5]) {
-      for (const lz of [-9, -1, 8]) {
+      itg.fillText(mm + ':' + ss, 512, 275);intvTimerTex.needsUpdate = true;
+}
+drawIntvTimer(600, false);
+for (const wz of [-10, -4]) addWindow(-22.75, wz, Math.PI / 2);
+k.box(1.2, 1.3, 3.6, '#d9b98e', -11.0, 0, -13.0);
+const roomLights = [];
+for (const lx of [-16.5, 0, 16.5]) {
+for (const lz of [-9, -1, 8]) {
 k.box(1.4, 0.06, 0.35, '#ffffff', lx, 3.74, lz, { shadow: false });
 }
 const pl = new THREE.PointLight('#fff9ed', 12, 26, 1.4);
@@ -258,7 +264,6 @@ if (z < 4.2 && x >= -9.8 && x <= 9.8) return 'prep';
 if (z < 4.2 && x < -10.2) return 'interview';
 return 'hall';
 }
-// 면접실 오른쪽 벽(보조감독관 뒤) 타이머와 면접관 3명이 한눈에 잘 보이도록 카메라 각도 조정
 const ROOM_VIEWS = {
 wait: { target: [16.5, 1.2, -7.2], yaw: 0.38, pitch: 0.28, dist: 12.5 },
 prep: { target: [0, 1.3, -8.5], yaw: 0, pitch: 0.24, dist: 12.0 },
@@ -269,6 +274,13 @@ const zone = getZone(x, z);
 if (zone === 'wait') return { x: 16.5, z: -2.04, yaw: Math.PI };
 if (zone === 'prep') return { x: 0, z: -6.04, yaw: Math.PI };
 if (zone === 'interview') return { x: -16.5, z: -7.2, yaw: Math.PI };
+return null;
+}
+// 면접실 안에서 '목례하기' 클릭 시 자동으로 이동할 의자 옆 흰 표식 좌표
+function getBowPosFor(x, z) {
+if (getZone(x, z) === 'interview') {
+return { x: -15.3, z: -7.2, yaw: Math.PI };
+}
 return null;
 }
 function getExitFor(x, z) {
@@ -293,6 +305,7 @@ glows,
 getZone,
 ROOM_VIEWS,
 getSeatFor,
+getBowPosFor,
 getExitFor,
 heightAt() { return 0; },
 onAction(id, { me, hud }) {
@@ -300,11 +313,11 @@ if (id === 'hello' && getZone(me.x, me.z) === 'interview') {
 if (!entryBowScored) {
 entryBowScored = true;
 totalScore += 5;
-hud.toast('면접실 입장 목례 완료! (+5점 / 현재 점수: ' + totalScore + '점)');
+hud.toast('지정 위치 목례 완료! (+5점 / 현재 점수: ' + totalScore + '점)');
 } else if (intvStarted && !exitBowScored) {
 exitBowScored = true;
 totalScore += 5;
-hud.toast('면접 종료 퇴실 목례 완료! (+5점 / 총점: ' + totalScore + '점 만점)');
+hud.toast('퇴실 목례 완료! (+5점 / 총점: ' + totalScore + '점 만점)');
 } else if (exitBowScored) {
 hud.toast('이미 입장·퇴실 목례 점수(' + totalScore + '점)를 모두 획득했습니다.');
 } else {
