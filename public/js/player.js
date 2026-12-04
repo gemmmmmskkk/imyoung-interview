@@ -48,7 +48,6 @@ export function createPlayer({ world, place, color, name, labels }) {
       if (!a) return null;
       stopWalking();
 
-      // '공간 나가기' 실행 시 해당 방 밖 복도 문 앞에 서도록 이동
       if (id === 'leave' && world.built.getExitFor) {
         const exitPos = world.built.getExitFor(me.x, me.z);
         if (exitPos) {
@@ -61,9 +60,23 @@ export function createPlayer({ world, place, color, name, labels }) {
         return null;
       }
 
-      if (a.type === 'gesture') { me.avatar.gesture(t); return a; }
+      if (a.type === 'gesture') {
+        // 면접실에서 '목례하기' 실행 시 지정된 목례 위치(의자 옆 표식)로 자동 이동 후 목례
+        if (id === 'hello' && world.built.getBowPosFor) {
+          const bowPos = world.built.getBowPosFor(me.x, me.z);
+          if (bowPos) {
+            if (me.mode) setMode(null, t);
+            me.x = bowPos.x;
+            me.z = bowPos.z;
+            me.yaw = bowPos.yaw;
+            me.pose = 'stand';
+          }
+        }
+        me.avatar.gesture(t);
+        return a;
+      }
+
       const nextMode = me.mode === a.id ? null : a.id;
-      // '자리에 앉기' 실행 시 방 안에 지정된 의자 정위치로 자동 착석
       if (nextMode === 'sit' && world.built.getSeatFor) {
         const seat = world.built.getSeatFor(me.x, me.z);
         if (seat) {
